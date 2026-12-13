@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Gérer les messages · Un mot pour vous</title>
   <style>
     :root {
@@ -189,9 +189,30 @@
     .field textarea { min-height: 155px; resize: vertical; }
     .field [aria-invalid="true"] { border-color: var(--error); }
 
-    .publication, .codes { margin-top: 12px; }
-    .publication .muted { margin-top: 6px; }
+    .publication, .codes, .fiches { margin-top: 12px; }
+    .publication .muted, .fiches .muted { margin-top: 6px; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+
+    .fiches { display: grid; align-items: center; gap: 13px 20px; }
+
+    .fiche {
+      display: grid;
+      grid-template-columns: min(105px, 42%) minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid #e8def0;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .fiche-qr { display: block; width: 100%; height: auto; }
+    .fiche-matiere { margin: 0; font-size: 1.06rem; line-height: 1.25; overflow-wrap: anywhere; }
+    .fiche-consigne, .fiche-intitule { color: var(--muted); font-size: .79rem; }
+    .fiche-consigne { margin-top: 4px; }
+    .fiche-intitule { display: block; margin-top: 8px; }
+    .fiche-code { display: block; font-size: 1.17rem; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .feuilles-impression { display: none; }
 
     .etapes-publication { margin: 12px 0 0; padding-inline-start: 1.65rem; }
     .etapes-publication li + li { margin-top: 8px; }
@@ -233,6 +254,38 @@
       .subjects { grid-template-columns: minmax(0, 1fr); }
       .panel { padding: 19px; }
       .row { grid-template-columns: minmax(0, 1fr) 100px; }
+      .fiches { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 11mm; }
+
+      body.mode-impression { min-height: 0; color: #141414; background: #fff; }
+      body.mode-impression > header, body.mode-impression > main { display: none; }
+      body.mode-impression .feuilles-impression { display: block; }
+
+      .feuille-fiches {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5mm;
+        break-after: page;
+      }
+
+      .feuille-fiches:last-child { break-after: auto; }
+
+      .feuilles-impression .fiche {
+        grid-template-columns: 35mm minmax(0, 1fr);
+        gap: 4mm;
+        min-height: 69mm;
+        padding: 4mm;
+        border: .25mm dashed #747474;
+        border-radius: 0;
+        break-inside: avoid;
+      }
+
+      .feuilles-impression .fiche-matiere { font-size: 13pt; }
+      .feuilles-impression .fiche-intitule, .feuilles-impression .fiche-consigne { color: #353535; font-size: 9pt; }
+      .feuilles-impression .fiche-code { color: #141414; font-size: 15pt; }
     }
   </style>
 </head>
@@ -284,6 +337,19 @@
         </section>
       </div>
 
+      <section class="panel fiches" id="fiches" aria-labelledby="titre-fiches" hidden>
+        <div id="apercu-fiche"></div>
+        <div>
+          <h2 id="titre-fiches">Fiches à imprimer</h2>
+          <p class="muted">Si tu modifies un code, publie la mise à jour avant de distribuer les fiches.</p>
+          <div class="actions">
+            <button type="button" class="button primary" id="imprimer-fiche">Imprimer cette fiche</button>
+            <button type="button" class="button" id="imprimer-tout">Imprimer toutes les fiches</button>
+          </div>
+          <p class="notice" id="etat-impression" role="status"></p>
+        </div>
+      </section>
+
       <section class="panel publication" aria-labelledby="titre-publication">
         <h2 id="titre-publication">Publier les modifications</h2>
         <p class="muted" id="aide-publication">Modifie d’abord un message ou un code pour activer le bouton de copie.</p>
@@ -318,6 +384,20 @@
       </details>
     </div>
   </main>
+
+  <div class="feuilles-impression" id="feuilles-impression"></div>
+
+  <template id="modele-fiche">
+    <article class="fiche">
+      <img class="fiche-qr" width="540" height="540" alt="QR code vers Un mot pour vous" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhwAAAIcAQAAAACVhUrRAAADNElEQVR42u2dQY4cIQxFv6PZUzfo+x+rb1CcwFlgjKnprCaRIvFQq1XNMG9h6esXxoC5ftz6L/2FBgQIECBAgAABAgQIECD/BGLZLqmbmUX//Jk9z8EEFsjhkOajlQyA2SW/ZS+X5Hf0fBpMYIEcDSk+IjVXc3+b+jSgly8negwmsEBOhHx97zLJu3m/xnPIp5tL40NggQD5CHF3e7m93N3DgNzV3F5ul4rdEFgg+I5UDGUlBfrl3byb2u2Sd/s+mMACOV07RRdq9/hhzeMjWbvHw3MwgQVytnYes5h0Ga9/HR70YcpDYIEcDJn558hLXyufFp1vk6Tm0blZD4EFcq7vWPN0nDLfMS92EwN6EVG7CSyQwyH+XsUCZeLjdq21UXdXCgffAXI6RFEh0Hyow30+3PJb2Z9eM3r28QQWyMHaSWmkxbQlqKqUMWz1ox0gZ2tnWMn4mSIaGom10XSc+V/Rg3aA4DvlZSyc5U51rJ7Np9AOkHMhc2203ZqVbGqufo1cQCzoxPJorJPmoo8TWCD4TltTnngxa2Vqc8+R5dWO+Q4QIKt1iw07zcfzdCXf8tLkqIEA0ZaXDo0U9wmjKQbkpeE7QNBOLuLE95RJjsmdCNFTRYR2gBwMiQK25nWftbqtrNpIGpSqNkmcVwAE31kroffKCawTCUpFQdpTyWATWCAHa2e+iaVYlkZmfc7Kv+0vcmgHyOHaqYayEgVaNTnPjAH1bEDQTqYCtFW1rbRb22oJRD0bECC5b3QcSjAOKBh5gNGf3/2K7EGeOkVggeA7JS+9jCaTBnUetL/I4TtA0M7jza0uiaaUMhEn1neAAHnUUe/bc7ZKNl8F1TGYXAEQtLO3R7qgFufUdR9yBUCAaL/aYBQPhEzeNuoN0m6UR1JfBBbIyZBt/44yvZaHUUeS7Q/JNwILBEi92qDFedSaV4ek40jzdp5tGwKBBXKw79TWr7jyYLhPUY33K3eYsr4DBO08ms1DC2OHdTff5ztDRwQWyNmQffd0TbJ5SVY/CnLKePJsQE6HlEtF47adMamZFrPWTOeZ1WL/DpCjIeY/Z3QCCwQIECBAgAABAgQIkP8Q8htnfVhz6DKk+wAAAABJRU5ErkJggg==">
+      <div>
+        <h3 class="fiche-matiere"></h3>
+        <p class="fiche-consigne">Scannez et choisissez votre matière.</p>
+        <span class="fiche-intitule">Code à saisir</span>
+        <code class="fiche-code"></code>
+      </div>
+    </article>
+  </template>
 
   <script>
     const API_FICHIER = "https://api.github.com/repos/hnwrc2dwh7-debug/un-mot-pour-vous/contents/index.html";
@@ -405,12 +485,16 @@
 
     const $ = (id) => document.getElementById(id);
     const champs = Array.from(document.querySelectorAll("[data-champ]"));
+    const modeleFiche = $("modele-fiche").content.firstElementChild;
+    const apercuFiche = modeleFiche.cloneNode(true);
+    $("apercu-fiche").append(apercuFiche);
     let matieres = [];
     let matiereActive = null;
     let source = null;
     let version = "";
     let etatInitial = "";
     let occupation = false;
+    let preparationImpression = false;
 
     function informer(id, texte, erreur = false) {
       const sortie = $(id);
@@ -471,6 +555,69 @@
       $("copier-codes").disabled = !matieres.length;
     }
 
+    function renseignerFiche(fiche, { donnees }) {
+      fiche.querySelector(".fiche-matiere").textContent = donnees.nom.trim() || "Nouvelle matière";
+      fiche.querySelector(".fiche-code").textContent = donnees.code.trim() || "À définir";
+    }
+
+    function afficherFiche() {
+      $("fiches").hidden = !matiereActive;
+      if (matiereActive) renseignerFiche(apercuFiche, matiereActive);
+      informer("etat-impression", "");
+    }
+
+    function normaliserCode(code) {
+      return code.trim().normalize("NFC").toUpperCase();
+    }
+
+    function terminerImpression() {
+      document.body.classList.remove("mode-impression");
+      $("feuilles-impression").replaceChildren();
+    }
+
+    async function imprimerFiches(choix) {
+      if (preparationImpression || !choix.length) return;
+      informer("etat-impression", "");
+
+      for (const matiere of choix) {
+        const nom = matiere.donnees.nom.trim();
+        const code = normaliserCode(matiere.donnees.code);
+        if (!nom || !code) {
+          informer("etat-impression", "Renseigne le nom et le code de chaque matière à imprimer.", true);
+          return;
+        }
+        if (matieres.some((autre) => autre !== matiere && normaliserCode(autre.donnees.code) === code)) {
+          informer("etat-impression", "Le code de « " + nom + " » est déjà utilisé par une autre matière.", true);
+          return;
+        }
+      }
+
+      const zone = $("feuilles-impression");
+      const fichesParPage = 6;
+      preparationImpression = true;
+      try {
+        zone.replaceChildren();
+        for (let debut = 0; debut < choix.length; debut += fichesParPage) {
+          const feuille = document.createElement("div");
+          feuille.className = "feuille-fiches";
+          for (const matiere of choix.slice(debut, debut + fichesParPage)) {
+            const fiche = modeleFiche.cloneNode(true);
+            renseignerFiche(fiche, matiere);
+            feuille.append(fiche);
+          }
+          zone.append(feuille);
+        }
+        await Promise.all(Array.from(zone.querySelectorAll("img"), (image) => image.decode()));
+        document.body.classList.add("mode-impression");
+        window.print();
+      } catch {
+        terminerImpression();
+        informer("etat-impression", "Les fiches n’ont pas pu être préparées. Réessaie d’imprimer.", true);
+      } finally {
+        preparationImpression = false;
+      }
+    }
+
     function choisirMatiere(matiere) {
       matiereActive = matiere;
       $("champs").hidden = !matiere;
@@ -482,6 +629,7 @@
         champ.removeAttribute("aria-invalid");
       }
       afficherListe();
+      afficherFiche();
     }
 
     async function charger() {
@@ -518,7 +666,7 @@
       const codes = new Set();
       for (const matiere of matieres) {
         const manquant = Object.keys(CHAMPS).find((champ) => !matiere.donnees[champ].trim());
-        const code = matiere.donnees.code.trim().normalize("NFC").toUpperCase();
+        const code = normaliserCode(matiere.donnees.code);
         const doublon = codes.has(code);
         if (manquant || doublon) {
           choisirMatiere(matiere);
@@ -534,12 +682,18 @@
     }
 
     $("reessayer").addEventListener("click", charger);
+    $("imprimer-fiche").addEventListener("click", () => imprimerFiches(matiereActive ? [matiereActive] : []));
+    $("imprimer-tout").addEventListener("click", () => imprimerFiches(matieres));
+    window.addEventListener("afterprint", terminerImpression);
 
     $("champs").addEventListener("input", (evenement) => {
       const champ = evenement.target.dataset.champ;
       matiereActive.donnees[champ] = evenement.target.value;
       if (champ === "nom" || champ === "icone") afficherListe();
-      if (champ === "nom" || champ === "code") afficherCodes();
+      if (champ === "nom" || champ === "code") {
+        afficherCodes();
+        afficherFiche();
+      }
       evenement.target.removeAttribute("aria-invalid");
       informer("erreur-edition", "");
       informer("etat-publication", "");
