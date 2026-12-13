@@ -193,6 +193,10 @@
     .publication .muted { margin-top: 6px; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 
+    .etapes-publication { margin: 12px 0 0; padding-inline-start: 1.65rem; }
+    .etapes-publication li + li { margin-top: 8px; }
+    .etapes-publication li::marker { color: var(--violet); font-weight: 720; }
+
     .direct { margin-top: 15px; padding-top: 12px; border-top: 1px solid #e8def0; }
     summary { width: fit-content; color: var(--violet); font-weight: 680; }
     .codes summary { color: var(--ink); font-size: 1.06rem; }
@@ -282,14 +286,15 @@
 
       <section class="panel publication" aria-labelledby="titre-publication">
         <h2 id="titre-publication">Publier les modifications</h2>
-        <p class="muted">Le fichier HTML public contient les codes et les messages.</p>
-        <div class="actions">
-          <button type="button" class="button primary" id="copier-fichier">Copier le fichier</button>
-          <a class="button" href="https://github.com/hnwrc2dwh7-debug/un-mot-pour-vous/edit/main/index.html" target="_blank" rel="noopener">Ouvrir l’éditeur GitHub</a>
-        </div>
+        <p class="muted" id="aide-publication">Modifie d’abord un message ou un code pour activer le bouton de copie.</p>
+        <ol class="etapes-publication">
+          <li><button type="button" class="button primary" id="copier-fichier">Copier la mise à jour</button></li>
+          <li><a class="button" href="https://github.com/hnwrc2dwh7-debug/un-mot-pour-vous/edit/main/index.html" target="_blank" rel="noopener">Ouvrir l’éditeur GitHub</a></li>
+          <li>Dans l’éditeur GitHub, sélectionne tout le texte et colle la mise à jour. Clique sur <strong>Commit changes</strong>, puis confirme.</li>
+        </ol>
         <p class="notice" id="etat-publication" role="status"></p>
         <details class="direct">
-          <summary>Publication directe avec un jeton GitHub</summary>
+          <summary>Option avancée avec un jeton GitHub</summary>
           <p class="muted">Sélectionne uniquement le dépôt <strong>un-mot-pour-vous</strong> et règle la permission <strong>Contents</strong> sur <strong>Read and write</strong>.</p>
           <a class="token-link" href="https://github.com/settings/personal-access-tokens/new?name=Un%20mot%20pour%20vous&amp;target_name=hnwrc2dwh7-debug&amp;contents=write" target="_blank" rel="noopener">Créer un jeton à accès limité sur GitHub</a>
           <form id="publication-directe">
@@ -301,6 +306,7 @@
             <button type="submit" id="publier" class="button primary">Publier sur le site</button>
           </form>
         </details>
+        <p class="muted">Les codes et les messages figurent dans le fichier public du site.</p>
       </section>
 
       <details class="panel codes">
@@ -414,7 +420,8 @@
 
     function actualiserEtat() {
       const modifications = JSON.stringify(matieres) !== etatInitial;
-      $("etat").textContent = occupation ? "Publication en cours…" : modifications ? "Modifications à publier" : "Version GitHub";
+      $("etat").textContent = occupation ? "Publication en cours…" : modifications ? "Modifications à publier" : "À jour sur GitHub";
+      $("aide-publication").hidden = modifications || occupation;
       $("copier-fichier").disabled = occupation || !modifications;
       $("publier").disabled = occupation || !modifications;
       $("ajouter").disabled = occupation;
@@ -573,7 +580,7 @@
       const html = ecrireMatieres(source, matieres);
       try {
         await navigator.clipboard.writeText(html);
-        informer("etat-publication", "Fichier copié. Ouvre l’éditeur GitHub, remplace tout son contenu par le fichier copié, puis valide avec Commit changes.");
+        informer("etat-publication", "Mise à jour copiée. Ouvre l’éditeur GitHub pour la coller.");
       } catch {
         const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
         const lien = document.createElement("a");
