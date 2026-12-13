@@ -177,10 +177,22 @@ Merci pour ces moments de musique partagée.`,
 
     async function actualiserMatieres() {
       if (location.hostname !== "hnwrc2dwh7-debug.github.io") return MATIERES;
-      const url = "https://raw.githubusercontent.com/hnwrc2dwh7-debug/un-mot-pour-vous/main/index.html";
-      const reponse = await fetch(url + "?t=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(4500) });
-      if (!reponse.ok) throw new Error("Chargement indisponible");
-      return Object.fromEntries(lireMatieres(await reponse.text()).matieres.map(({ cle, donnees }) => [cle, donnees]));
+      const depot = "hnwrc2dwh7-debug/un-mot-pour-vous";
+      const requete = (url) => fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+      const instant = Date.now();
+      let html;
+      try {
+        const reponse = await requete("https://api.github.com/repos/" + depot + "/contents/index.html?ref=main&t=" + instant);
+        if (!reponse.ok) throw new Error("GitHub indisponible");
+        const fichier = await reponse.json();
+        if (fichier.encoding !== "base64") throw new Error("Format inattendu");
+        html = new TextDecoder().decode(Uint8Array.from(atob(fichier.content), c => c.charCodeAt(0)));
+      } catch {
+        const reponse = await requete("https://raw.githubusercontent.com/" + depot + "/main/index.html?t=" + instant);
+        if (!reponse.ok) throw new Error("Chargement indisponible");
+        html = await reponse.text();
+      }
+      return Object.fromEntries(lireMatieres(html).matieres.map(({ cle, donnees }) => [cle, donnees]));
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -278,7 +290,7 @@ Merci pour ces moments de musique partagée.`,
         matiereActive = matieres[cle];
         const correspondances = Object.values(matieres).filter((matiere) => normaliserCode(matiere.code) === saisie);
 
-        if (!saisie || correspondances.length !== 1 || correspondances[0] !== matiereActive) {
+        if (!matiereActive || !saisie || correspondances.length !== 1 || correspondances[0] !== matiereActive) {
           erreur.textContent = "Code incorrect pour cette matière.";
           champCode.setAttribute("aria-invalid", "true");
           zoneCode.classList.remove("secousse");
