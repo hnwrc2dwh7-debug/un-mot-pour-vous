@@ -301,7 +301,7 @@
             <div class="field">
               <label for="jeton">Jeton GitHub</label>
               <input id="jeton" type="password" autocomplete="off" spellcheck="false" required aria-describedby="jeton-info">
-              <p class="muted" id="jeton-info">Le jeton est envoyé à l’API officielle de GitHub lors de la publication.</p>
+              <p class="muted" id="jeton-info">Saisis ton jeton une fois pour publier plusieurs messages. Il reste saisi jusqu’au rechargement ou à la fermeture de l’onglet.</p>
             </div>
             <button type="submit" id="publier" class="button primary">Publier sur le site</button>
           </form>
@@ -631,7 +631,6 @@
 
         version = resultat.content.sha;
         etatInitial = JSON.stringify(matieres);
-        $("jeton").value = "";
         informer("etat-publication", "Modifications enregistrées sur GitHub. GitHub Pages va actualiser le site public.");
       } catch (erreur) {
         informer("etat-publication", erreur instanceof TypeError ? "La connexion à GitHub a été interrompue. Tes modifications restent dans cette page." : erreur.message, true);
