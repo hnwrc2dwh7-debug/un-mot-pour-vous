@@ -117,8 +117,75 @@ Merci pour ces moments de musique partagée.`,
       },
     };
 
+    const CHAMPS = { nom: "", icone: "", code: "", titre: "", message: "" };
+    function lireMatieres(html) {
+      const declaration = /^[\t ]*const MATIERES[\t ]*=[\t ]*(?=\{)/m.exec(html);
+      if (!declaration) throw new Error("Bloc MATIERES introuvable dans index.html.");
+
+      const debut = declaration.index + declaration[0].length;
+      const syntaxe = /(?:\s|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)*("(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|`(?:\\[\s\S]|[^`\\])*`|[$_\p{ID_Start}][$\p{ID_Continue}]*|[{}:,])/uy;
+      syntaxe.lastIndex = debut;
+      const erreurFormat = "Le format du bloc MATIERES n’est pas reconnu.";
+
+      function lire() {
+        const resultat = syntaxe.exec(html);
+        if (!resultat) throw new Error(erreurFormat);
+        return resultat[1];
+      }
+
+      function lireChaine(litteral) {
+        if (!'"\'`'.includes(litteral[0])) throw new Error(erreurFormat);
+        const texte = litteral.slice(1, -1).replace(/\r\n?/g, "\n");
+        if (litteral[0] === "`" && texte.replace(/\\[\s\S]/g, "").includes("${")) throw new Error(erreurFormat);
+
+        const echappements = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0", "\n": "" };
+        return texte.replace(/\\(?:u\{([\da-f]{1,6})\}|u([\da-f]{4})|x([\da-f]{2})|([\s\S]))/gi, (_, long, court, hexadecimal, caractere) => {
+          const pointDeCode = long ?? court ?? hexadecimal;
+          return pointDeCode ? String.fromCodePoint(parseInt(pointDeCode, 16)) : (echappements[caractere] ?? caractere);
+        });
+      }
+
+      function lireObjet() {
+        const objet = Object.create(null);
+        let cle = lire();
+        while (cle !== "}") {
+          const nom = /^[$_\p{ID_Start}]/u.test(cle) ? cle : lireChaine(cle);
+          if (Object.hasOwn(objet, nom) || lire() !== ":") throw new Error(erreurFormat);
+          const valeur = lire();
+          objet[nom] = valeur === "{" ? lireObjet() : lireChaine(valeur);
+
+          const separateur = lire();
+          if (separateur === "}") break;
+          if (separateur !== ",") throw new Error(erreurFormat);
+          cle = lire();
+        }
+        return objet;
+      }
+
+      if (lire() !== "{") throw new Error(erreurFormat);
+      const objet = lireObjet();
+      const fin = syntaxe.lastIndex;
+      const matieres = Object.entries(objet).map(([cle, donnees]) => {
+        if (typeof donnees !== "object" || Object.keys(CHAMPS).some((champ) => typeof donnees[champ] !== "string")) {
+          throw new Error(erreurFormat);
+        }
+        return { cle, donnees };
+      });
+      return { debut: html.slice(0, debut), fin: html.slice(fin), matieres };
+    }
+
+
+    async function actualiserMatieres() {
+      if (location.hostname !== "hnwrc2dwh7-debug.github.io") return MATIERES;
+      const url = "https://raw.githubusercontent.com/hnwrc2dwh7-debug/un-mot-pour-vous/main/index.html";
+      const reponse = await fetch(url + "?t=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(4500) });
+      if (!reponse.ok) throw new Error("Chargement indisponible");
+      return Object.fromEntries(lireMatieres(await reponse.text()).matieres.map(({ cle, donnees }) => [cle, donnees]));
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
-      const matieres = Object.values(MATIERES);
+      let matieres = MATIERES;
+      let cleActive = null;
       const accueil = document.getElementById("accueil");
       const verification = document.getElementById("verification");
       const message = document.getElementById("message");
@@ -154,11 +221,14 @@ Merci pour ces moments de musique partagée.`,
         return String(code ?? "").trim().normalize("NFC").toUpperCase();
       }
 
-      for (const matiere of matieres) {
+      function afficherMatieres() {
+      grille.replaceChildren();
+      for (const [cle, matiere] of Object.entries(matieres)) {
         const bouton = modele.content.firstElementChild.cloneNode(true);
         bouton.querySelector(".subject-icon").textContent = matiere.icone;
         bouton.querySelector(".subject-name").textContent = matiere.nom;
         bouton.addEventListener("click", () => {
+          cleActive = cle;
           matiereActive = matiere;
           boutonActif = bouton;
           nomsMatiere.forEach((element) => { element.textContent = matiere.nom; });
@@ -170,7 +240,13 @@ Merci pour ces moments de musique partagée.`,
         grille.append(bouton);
       }
 
-      document.getElementById("aucune-matiere").hidden = matieres.length > 0;
+      document.getElementById("aucune-matiere").hidden = Object.keys(matieres).length > 0;
+      }
+      afficherMatieres();
+      actualiserMatieres().then((donnees) => {
+        matieres = donnees;
+        if (!matiereActive) afficherMatieres();
+      }).catch(() => {});
 
       document.querySelectorAll("[data-retour]").forEach((bouton) => {
         bouton.addEventListener("click", () => {
@@ -185,10 +261,22 @@ Merci pour ces moments de musique partagée.`,
 
       champCode.addEventListener("input", effacerErreur);
 
-      formulaire.addEventListener("submit", (evenement) => {
+      formulaire.addEventListener("submit", async (evenement) => {
         evenement.preventDefault();
         const saisie = normaliserCode(champCode.value);
-        const correspondances = matieres.filter((matiere) => normaliserCode(matiere.code) === saisie);
+        const cle = cleActive;
+        champCode.disabled = true;
+        try {
+          matieres = await actualiserMatieres();
+        } catch {
+          erreur.textContent = "Impossible de vérifier le code pour le moment. Réessaie.";
+          return;
+        } finally {
+          champCode.disabled = false;
+        }
+        if (!matiereActive || cle !== cleActive) return;
+        matiereActive = matieres[cle];
+        const correspondances = Object.values(matieres).filter((matiere) => normaliserCode(matiere.code) === saisie);
 
         if (!saisie || correspondances.length !== 1 || correspondances[0] !== matiereActive) {
           erreur.textContent = "Code incorrect pour cette matière.";
