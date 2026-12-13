@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>Gérer les messages · Un mot pour vous</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #29213b;
+      --muted: #58516a;
+      --violet: #5c3da3;
+      --border: #a899c0;
+      --paper: #fffcff;
+      --error: #94284c;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 93% 0, #ebe0fa, transparent 36rem),
+        radial-gradient(ellipse at 0 52%, #faedf2, transparent 35rem),
+        #f8f5fb;
+    }
+
+    h1, h2, p { margin: 0; }
+    button, input, textarea { font: inherit; }
+    button, summary { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .58; }
+    a { color: var(--violet); text-underline-offset: .2em; }
+
+    :focus-visible { outline: 2px solid #704bca; outline-offset: 3px; }
+
+    .wrap { width: min(1056px, calc(100% - 32px)); margin-inline: auto; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-block: 16px 13px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; font-size: .94rem; font-weight: 720; }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(145deg, #8863ce, #6040aa);
+      box-shadow: 0 4px 11px #6b47bd35;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 8px 13px;
+      border: 1px solid #dccfee;
+      border-radius: 12px;
+      color: var(--violet);
+      background: #f7f0ff;
+      font-size: .91rem;
+      font-weight: 680;
+      line-height: 1.3;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .button:hover:not(:disabled) { background: #efe3fa; }
+    .button.primary { border-color: transparent; color: white; background: #6341b1; }
+    .button.primary:hover:not(:disabled) { background: #54339e; }
+    .button.remove { border-color: #ebcede; color: var(--error); background: #fff6fa; }
+    .button.remove:hover:not(:disabled) { background: #fceaf3; }
+
+    main { padding-bottom: 36px; }
+
+    .intro, .panel {
+      border: 1px solid #ffffffef;
+      border-radius: 21px;
+      background: #ffffffbd;
+      box-shadow: 0 8px 30px #4930660f;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 10px 24px;
+      padding: 18px;
+      background: linear-gradient(110deg, #faf4ff, #eadcf9);
+    }
+
+    h1 {
+      font: 400 clamp(1.95rem, 7vw, 3.2rem)/1.1 Georgia, "Iowan Old Style", "Noto Serif", serif;
+      letter-spacing: -.05em;
+    }
+
+    h2 { font-size: 1.13rem; font-weight: 730; letter-spacing: -.025em; }
+
+    .intro p, .muted { color: var(--muted); font-size: .92rem; }
+    .intro p { margin-top: 6px; }
+
+    .state {
+      border-radius: 9px;
+      padding: 5px 9px;
+      color: var(--violet);
+      background: #fffcffbc;
+      font-size: .8rem;
+      font-weight: 670;
+    }
+
+    .workspace { display: grid; gap: 12px; margin-top: 12px; }
+    .panel { padding: 16px; }
+    .panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .subjects {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .subject {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 44px;
+      padding: 7px 8px;
+      border: 1px solid #eee6f6;
+      border-radius: 10px;
+      color: var(--ink);
+      background: #fffaff;
+      text-align: left;
+      font-size: .87rem;
+      font-weight: 640;
+      overflow-wrap: anywhere;
+    }
+
+    .subject[aria-pressed="true"] { border-color: #b49bd8; color: #4e308d; background: #efe4fa; }
+    .subject-icon { flex: 0 0 1.35em; text-align: center; }
+    .empty { margin-top: 12px; }
+
+    .fields {
+      display: grid;
+      min-width: 0;
+      gap: 11px;
+      margin: 13px 0 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 10px; }
+    .field { display: grid; min-width: 0; gap: 4px; }
+    .field label { font-size: .88rem; font-weight: 690; }
+
+    .field input, .field textarea {
+      min-width: 0;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--ink);
+      background: var(--paper);
+      font-size: 1rem;
+    }
+
+    .field textarea { min-height: 155px; resize: vertical; }
+    .field [aria-invalid="true"] { border-color: var(--error); }
+
+    .publication, .codes { margin-top: 12px; }
+    .publication .muted { margin-top: 6px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+
+    .direct { margin-top: 15px; padding-top: 12px; border-top: 1px solid #e8def0; }
+    summary { width: fit-content; color: var(--violet); font-weight: 680; }
+    .codes summary { color: var(--ink); font-size: 1.06rem; }
+    .direct .token-link { display: inline-block; margin-block: 6px 10px; font-size: .9rem; }
+    .direct .button { margin-top: 9px; }
+
+    .notice { margin-top: 10px; color: var(--muted); font-size: .9rem; }
+    .notice:empty { margin-top: 0; }
+    .notice[data-error="true"] { color: var(--error); font-weight: 630; }
+
+    .code-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .code-list li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      padding: 7px 0;
+      border-bottom: 1px solid #e8def0;
+      overflow-wrap: anywhere;
+    }
+
+    code { color: var(--violet); font: 650 .93rem/1.4 ui-monospace, monospace; }
+
+    @media (min-width: 700px) {
+      .wrap { width: min(1056px, calc(100% - 56px)); }
+      .topbar { padding-block: 21px 16px; }
+      .intro { padding: 23px 26px; }
+      .workspace { grid-template-columns: minmax(220px, .7fr) minmax(0, 1.6fr); align-items: start; }
+      .subjects { grid-template-columns: minmax(0, 1fr); }
+      .panel { padding: 19px; }
+      .row { grid-template-columns: minmax(0, 1fr) 100px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✉</span> Un mot pour vous</div>
+    <a class="button" href="https://hnwrc2dwh7-debug.github.io/un-mot-pour-vous/" target="_blank" rel="noopener">Voir le site</a>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Gérer les messages</h1>
+        <p>Modifie le mot et le code de chaque matière, puis publie tes changements.</p>
+      </div>
+      <span class="state" id="etat" role="status">Chargement…</span>
+    </div>
+
+    <p class="notice" id="erreur-chargement" role="alert"></p>
+    <button class="button" id="reessayer" type="button" hidden>Réessayer</button>
+
+    <div id="gestion" hidden>
+      <div class="workspace">
+        <aside class="panel" aria-labelledby="titre-liste">
+          <div class="panel-title">
+            <h2 id="titre-liste">Matières</h2>
+            <button type="button" id="ajouter" class="button">Ajouter une matière</button>
+          </div>
+          <ul class="subjects" id="liste-matieres"></ul>
+        </aside>
+
+        <section class="panel" aria-labelledby="titre-edition">
+          <div class="panel-title">
+            <h2 id="titre-edition">Message</h2>
+            <button class="button remove" id="retirer" type="button">Retirer la matière</button>
+          </div>
+          <p class="muted empty" id="edition-vide" hidden>Ajoute une matière pour écrire son message.</p>
+          <p class="notice" id="erreur-edition" role="alert"></p>
+          <fieldset id="champs" class="fields" aria-label="Détails de la matière">
+            <div class="row">
+              <div class="field"><label for="nom">Nom de la matière</label><input id="nom" data-champ="nom" type="text"></div>
+              <div class="field"><label for="icone">Icône</label><input id="icone" data-champ="icone" type="text"></div>
+            </div>
+            <div class="field"><label for="code">Code</label><input id="code" data-champ="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+            <div class="field"><label for="titre">Titre du message</label><input id="titre" data-champ="titre" type="text"></div>
+            <div class="field"><label for="message">Texte du message</label><textarea id="message" data-champ="message" rows="6"></textarea></div>
+          </fieldset>
+        </section>
+      </div>
+
+      <section class="panel publication" aria-labelledby="titre-publication">
+        <h2 id="titre-publication">Publier les modifications</h2>
+        <p class="muted">Le fichier HTML public contient les codes et les messages.</p>
+        <div class="actions">
+          <button type="button" class="button primary" id="copier-fichier">Copier le fichier</button>
+          <a class="button" href="https://github.com/hnwrc2dwh7-debug/un-mot-pour-vous/edit/main/index.html" target="_blank" rel="noopener">Ouvrir l’éditeur GitHub</a>
+        </div>
+        <p class="notice" id="etat-publication" role="status"></p>
+        <details class="direct">
+          <summary>Publication directe avec un jeton GitHub</summary>
+          <p class="muted">Sélectionne uniquement le dépôt <strong>un-mot-pour-vous</strong> et règle la permission <strong>Contents</strong> sur <strong>Read and write</strong>.</p>
+          <a class="token-link" href="https://github.com/settings/personal-access-tokens/new?name=Un%20mot%20pour%20vous&amp;target_name=hnwrc2dwh7-debug&amp;contents=write" target="_blank" rel="noopener">Créer un jeton à accès limité sur GitHub</a>
+          <form id="publication-directe">
+            <div class="field">
+              <label for="jeton">Jeton GitHub</label>
+              <input id="jeton" type="password" autocomplete="off" spellcheck="false" required aria-describedby="jeton-info">
+              <p class="muted" id="jeton-info">Le jeton est envoyé à l’API officielle de GitHub lors de la publication.</p>
+            </div>
+            <button type="submit" id="publier" class="button primary">Publier sur le site</button>
+          </form>
+        </details>
+      </section>
+
+      <details class="panel codes">
+        <summary>Liste de tous les codes</summary>
+        <ul class="code-list" id="liste-codes"></ul>
+        <p class="muted empty" id="codes-vides" hidden>Aucune matière.</p>
+        <div class="actions"><button type="button" id="copier-codes" class="button">Copier les codes</button></div>
+        <p class="notice" id="etat-codes" role="status"></p>
+      </details>
+    </div>
+  </main>
+
+  <script>
+    const API_FICHIER = "https://api.github.com/repos/hnwrc2dwh7-debug/un-mot-pour-vous/contents/index.html";
+    const ENTETES_API = { Accept: "application/vnd.github+json" };
+    const CHAMPS = { nom: "Nom de la matière", icone: "Icône", code: "Code", titre: "Titre du message", message: "Texte du message" };
+
+    // Lit les objets et chaînes du bloc MATIERES sans exécuter le JavaScript du site.
+    function lireMatieres(html) {
+      const declaration = /^[\t ]*const MATIERES[\t ]*=[\t ]*(?=\{)/m.exec(html);
+      if (!declaration) throw new Error("Bloc MATIERES introuvable dans index.html.");
+
+      const debut = declaration.index + declaration[0].length;
+      const syntaxe = /(?:\s|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)*("(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|`(?:\\[\s\S]|[^`\\])*`|[$_\p{ID_Start}][$\p{ID_Continue}]*|[{}:,])/uy;
+      syntaxe.lastIndex = debut;
+      const erreurFormat = "Le format du bloc MATIERES n’est pas reconnu.";
+
+      function lire() {
+        const resultat = syntaxe.exec(html);
+        if (!resultat) throw new Error(erreurFormat);
+        return resultat[1];
+      }
+
+      function lireChaine(litteral) {
+        if (!'"\'`'.includes(litteral[0])) throw new Error(erreurFormat);
+        const texte = litteral.slice(1, -1).replace(/\r\n?/g, "\n");
+        if (litteral[0] === "`" && texte.replace(/\\[\s\S]/g, "").includes("${")) throw new Error(erreurFormat);
+
+        const echappements = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0", "\n": "" };
+        return texte.replace(/\\(?:u\{([\da-f]{1,6})\}|u([\da-f]{4})|x([\da-f]{2})|([\s\S]))/gi, (_, long, court, hexadecimal, caractere) => {
+          const pointDeCode = long ?? court ?? hexadecimal;
+          return pointDeCode ? String.fromCodePoint(parseInt(pointDeCode, 16)) : (echappements[caractere] ?? caractere);
+        });
+      }
+
+      function lireObjet() {
+        const objet = Object.create(null);
+        let cle = lire();
+        while (cle !== "}") {
+          const nom = /^[$_\p{ID_Start}]/u.test(cle) ? cle : lireChaine(cle);
+          if (Object.hasOwn(objet, nom) || lire() !== ":") throw new Error(erreurFormat);
+          const valeur = lire();
+          objet[nom] = valeur === "{" ? lireObjet() : lireChaine(valeur);
+
+          const separateur = lire();
+          if (separateur === "}") break;
+          if (separateur !== ",") throw new Error(erreurFormat);
+          cle = lire();
+        }
+        return objet;
+      }
+
+      if (lire() !== "{") throw new Error(erreurFormat);
+      const objet = lireObjet();
+      const fin = syntaxe.lastIndex;
+      const matieres = Object.entries(objet).map(([cle, donnees]) => {
+        if (typeof donnees !== "object" || Object.keys(CHAMPS).some((champ) => typeof donnees[champ] !== "string")) {
+          throw new Error(erreurFormat);
+        }
+        return { cle, donnees };
+      });
+      return { debut: html.slice(0, debut), fin: html.slice(fin), matieres };
+    }
+
+    function ecrireMatieres(source, matieres) {
+      const json = (valeur) => JSON.stringify(valeur).replace(/</g, "\\u003c");
+      const echappements = { "\\": "\\\\", "`": "\\`", "${": "\\${", "<": "\\u003c", "\r": "\\r", "\0": "\\x00" };
+      const blocs = matieres.map(({ cle, donnees }) => {
+        const proprietes = Object.entries(donnees).map(([champ, valeur]) => {
+          const texte = champ === "message"
+            ? "`" + valeur.replace(/\\|`|\$\{|<|\r|\0/g, (caractere) => echappements[caractere]) + "`"
+            : json(valeur);
+          return `        ${json(champ)}: ${texte},`;
+        });
+        return [`      ${json(cle)}: {`, ...proprietes, "      },"].join("\n");
+      });
+      return source.debut + ["{", ...blocs, "    }"].join("\n") + source.fin;
+    }
+
+    function texteEnBase64(texte) {
+      const octets = new TextEncoder().encode(texte);
+      let binaire = "";
+      for (const octet of octets) binaire += String.fromCharCode(octet);
+      return btoa(binaire);
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const champs = Array.from(document.querySelectorAll("[data-champ]"));
+    let matieres = [];
+    let matiereActive = null;
+    let source = null;
+    let version = "";
+    let etatInitial = "";
+    let occupation = false;
+
+    function informer(id, texte, erreur = false) {
+      const sortie = $(id);
+      sortie.textContent = texte;
+      sortie.dataset.error = erreur;
+    }
+
+    function actualiserEtat() {
+      const modifications = JSON.stringify(matieres) !== etatInitial;
+      $("etat").textContent = occupation ? "Publication en cours…" : modifications ? "Modifications à publier" : "Version GitHub";
+      $("copier-fichier").disabled = occupation || !modifications;
+      $("publier").disabled = occupation || !modifications;
+      $("ajouter").disabled = occupation;
+      $("retirer").disabled = occupation;
+      $("champs").disabled = occupation;
+      $("jeton").disabled = occupation;
+    }
+
+    function afficherListe() {
+      const liste = $("liste-matieres");
+      liste.replaceChildren();
+      for (const matiere of matieres) {
+        const item = document.createElement("li");
+        const bouton = document.createElement("button");
+        const icone = document.createElement("span");
+        const nom = document.createElement("span");
+        bouton.type = "button";
+        bouton.className = "subject";
+        bouton.setAttribute("aria-pressed", matiere === matiereActive);
+        icone.className = "subject-icon";
+        icone.setAttribute("aria-hidden", "true");
+        icone.textContent = matiere.donnees.icone || "✉";
+        nom.textContent = matiere.donnees.nom || "Nouvelle matière";
+        bouton.append(icone, nom);
+        bouton.addEventListener("click", () => {
+          choisirMatiere(matiere);
+          liste.querySelector('[aria-pressed="true"]')?.focus();
+        });
+        item.append(bouton);
+        liste.append(item);
+      }
+    }
+
+    function afficherCodes() {
+      const liste = $("liste-codes");
+      liste.replaceChildren();
+      for (const { donnees } of matieres) {
+        const item = document.createElement("li");
+        const nom = document.createElement("span");
+        const code = document.createElement("code");
+        nom.textContent = donnees.nom || "Nouvelle matière";
+        code.textContent = donnees.code || "À définir";
+        item.append(nom, code);
+        liste.append(item);
+      }
+      $("codes-vides").hidden = matieres.length > 0;
+      $("copier-codes").disabled = !matieres.length;
+    }
+
+    function choisirMatiere(matiere) {
+      matiereActive = matiere;
+      $("champs").hidden = !matiere;
+      $("edition-vide").hidden = Boolean(matiere);
+      $("retirer").hidden = !matiere;
+      informer("erreur-edition", "");
+      for (const champ of champs) {
+        champ.value = matiere?.donnees[champ.dataset.champ] ?? "";
+        champ.removeAttribute("aria-invalid");
+      }
+      afficherListe();
+    }
+
+    async function charger() {
+      $("reessayer").hidden = true;
+      informer("erreur-chargement", "");
+      $("etat").textContent = "Chargement…";
+      try {
+        const reponse = await fetch(API_FICHIER + "?ref=main", {
+          headers: ENTETES_API,
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+        });
+        if (!reponse.ok) throw new Error(`Impossible de charger index.html depuis GitHub (${reponse.status}).`);
+        const fichier = await reponse.json();
+        if (fichier.encoding !== "base64" || !fichier.sha) throw new Error("GitHub a renvoyé un fichier illisible.");
+        const html = new TextDecoder().decode(Uint8Array.from(atob(fichier.content), (lettre) => lettre.charCodeAt(0)));
+        source = lireMatieres(html);
+        matieres = source.matieres;
+        version = fichier.sha;
+        etatInitial = JSON.stringify(matieres);
+        choisirMatiere(matieres[0] ?? null);
+        afficherCodes();
+        actualiserEtat();
+        $("gestion").hidden = false;
+      } catch (erreur) {
+        informer("erreur-chargement", erreur instanceof TypeError ? "La connexion à GitHub a échoué. Vérifie ta connexion et réessaie." : erreur.message, true);
+        $("etat").textContent = "Chargement interrompu";
+        $("reessayer").hidden = false;
+      }
+    }
+
+    function verifier() {
+      const codes = new Set();
+      for (const matiere of matieres) {
+        const manquant = Object.keys(CHAMPS).find((champ) => !matiere.donnees[champ].trim());
+        const code = matiere.donnees.code.trim().normalize("NFC").toUpperCase();
+        const doublon = codes.has(code);
+        if (manquant || doublon) {
+          choisirMatiere(matiere);
+          const champ = $(manquant ?? "code");
+          champ.setAttribute("aria-invalid", "true");
+          informer("erreur-edition", manquant ? `Renseigne le champ « ${CHAMPS[manquant]} ».` : "Ce code est déjà utilisé par une autre matière.", true);
+          champ.focus();
+          return false;
+        }
+        codes.add(code);
+      }
+      return true;
+    }
+
+    $("reessayer").addEventListener("click", charger);
+
+    $("champs").addEventListener("input", (evenement) => {
+      const champ = evenement.target.dataset.champ;
+      matiereActive.donnees[champ] = evenement.target.value;
+      if (champ === "nom" || champ === "icone") afficherListe();
+      if (champ === "nom" || champ === "code") afficherCodes();
+      evenement.target.removeAttribute("aria-invalid");
+      informer("erreur-edition", "");
+      informer("etat-publication", "");
+      actualiserEtat();
+    });
+
+    $("ajouter").addEventListener("click", () => {
+      const matiere = { cle: crypto.randomUUID(), donnees: { nom: "", icone: "✉️", code: "", titre: "", message: "" } };
+      matieres.push(matiere);
+      choisirMatiere(matiere);
+      afficherCodes();
+      informer("etat-publication", "");
+      actualiserEtat();
+      $("nom").focus();
+    });
+
+    $("retirer").addEventListener("click", () => {
+      matieres = matieres.filter((matiere) => matiere !== matiereActive);
+      choisirMatiere(matieres[0] ?? null);
+      afficherCodes();
+      informer("etat-publication", "");
+      actualiserEtat();
+      $("ajouter").focus();
+    });
+
+    $("copier-codes").addEventListener("click", async () => {
+      const lignes = matieres.map(({ donnees }) => `${donnees.nom || "Nouvelle matière"} — ${donnees.code || "À définir"}`);
+      try {
+        await navigator.clipboard.writeText(lignes.join("\n"));
+        informer("etat-codes", "Liste des codes copiée.");
+      } catch {
+        informer("etat-codes", "La copie automatique est indisponible. Tu peux sélectionner les codes dans la liste.", true);
+      }
+    });
+
+    $("copier-fichier").addEventListener("click", async () => {
+      if (!verifier()) return;
+      const html = ecrireMatieres(source, matieres);
+      try {
+        await navigator.clipboard.writeText(html);
+        informer("etat-publication", "Fichier copié. Ouvre l’éditeur GitHub, remplace tout son contenu par le fichier copié, puis valide avec Commit changes.");
+      } catch {
+        const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+        const lien = document.createElement("a");
+        lien.href = url;
+        lien.download = "index.html";
+        lien.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        informer("etat-publication", "Fichier préparé pour téléchargement. Remplace index.html dans le dépôt GitHub par ce fichier.");
+      }
+    });
+
+    $("publication-directe").addEventListener("submit", async (evenement) => {
+      evenement.preventDefault();
+      if (occupation || !verifier()) return;
+      const jeton = $("jeton").value.trim();
+      if (!jeton) {
+        informer("etat-publication", "Saisis ton jeton GitHub pour publier directement.", true);
+        $("jeton").focus();
+        return;
+      }
+      occupation = true;
+      actualiserEtat();
+      informer("etat-publication", "Envoi du fichier à GitHub…");
+
+      try {
+        const reponse = await fetch(API_FICHIER, {
+          method: "PUT",
+          headers: { ...ENTETES_API, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+          credentials: "omit",
+          redirect: "error",
+          body: JSON.stringify({
+            message: "Mettre à jour les messages du site",
+            content: texteEnBase64(ecrireMatieres(source, matieres)),
+            sha: version,
+            branch: "main",
+          }),
+        });
+
+        const erreurs = {
+          401: "Le jeton GitHub est invalide ou a expiré.",
+          403: "GitHub refuse l’écriture. Vérifie l’accès au dépôt et la permission Contents en lecture et écriture.",
+          404: "Ce jeton ne donne pas accès au dépôt un-mot-pour-vous.",
+          409: "Le fichier a changé sur GitHub. Tes modifications restent ici. Garde une copie de tes textes avant de recharger la dernière version.",
+        };
+        if (!reponse.ok) throw new Error(erreurs[reponse.status] ?? `GitHub a refusé la publication (${reponse.status}).`);
+        const resultat = await reponse.json();
+        if (!resultat.content?.sha) throw new Error("GitHub n’a pas confirmé la version du fichier.");
+
+        version = resultat.content.sha;
+        etatInitial = JSON.stringify(matieres);
+        $("jeton").value = "";
+        informer("etat-publication", "Modifications enregistrées sur GitHub. GitHub Pages va actualiser le site public.");
+      } catch (erreur) {
+        informer("etat-publication", erreur instanceof TypeError ? "La connexion à GitHub a été interrompue. Tes modifications restent dans cette page." : erreur.message, true);
+      } finally {
+        occupation = false;
+        actualiserEtat();
+      }
+    });
+
+    charger();
+  </script>
+</body>
+</html>
